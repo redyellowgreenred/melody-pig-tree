@@ -4,7 +4,7 @@
 <main class="app">
 <header><a class="back" href="../">‹ 星光树</a><span class="brand">糖果弹弹战<span class="tiny-star">✦</span></span><div class="tools"><button id="muteBtn" class="icon-btn" aria-label="关闭声音">♪</button><button id="pauseBtn" class="icon-btn" aria-label="暂停游戏">Ⅱ</button></div></header>
 <section class="scoreboard" aria-label="比赛比分">
-<div class="team me"><img id="avatar1" src="../characters/melody.png" alt=""><div><span id="nameDisplay1">美乐蒂</span><small>你</small></div><strong id="score1">0</strong><span id="streak1" hidden></span></div>
+<div class="team me"><img id="avatar1" src="../characters/melody.png" alt=""><div><span id="nameDisplay1">美乐蒂</span><small id="selfLabel">你</small></div><strong id="score1">0</strong><span id="streak1" hidden></span></div>
 <div class="clock"><strong id="timerDisplay">45</strong><small>先得 5 分也算赢</small></div>
 <div class="team opponent"><strong id="score2">0</strong><div><span id="nameDisplay2">小猪</span><small id="opponentLabel">电脑</small></div><img id="avatar2" src="../characters/pig.png" alt=""><span id="streak2" hidden></span></div>
 </section>
@@ -13,19 +13,20 @@
 <div class="court-label top-label">对方球门</div><div class="court-label bottom-label">守住这里！</div>
 <div class="goal-flash" id="goalFlash" aria-live="polite"></div><div class="countdown" id="countdown" hidden></div>
 <div id="powerNotice" class="power-notice" aria-live="polite"></div>
+<button id="localSmashBtn" class="smash-btn local-smash" hidden disabled aria-label="玩家2蓄能重击"><span id="energyFill2" class="energy-fill"></span><span class="smash-label"><b>2P 重击 · F</b><small id="energyText2">回击蓄能 0%</small></span></button>
 <section class="screen start-screen" id="startScreen" aria-label="开始游戏">
 <div class="intro"><span class="intro-note">单人对战 · 45 秒一局</span><h1>美乐蒂<span>大战</span>小猪</h1><p>小小球场，谁才是糖果王？</p>
 <div class="versus-art"><img class="intro-melody" src="../characters/melody.png" alt="美乐蒂"><b>VS</b><img class="intro-pig" src="../characters/pig.png" alt="小猪"><span class="art-spark">✦</span></div>
 <fieldset class="character-picker"><legend>这局你是谁？</legend><button type="button" data-character="melody" class="chosen" aria-pressed="true">美乐蒂</button><button type="button" data-character="pig" aria-pressed="false">小猪</button></fieldset>
 <fieldset class="difficulty-picker"><legend>挑个对手</legend><button type="button" data-difficulty="easy" aria-pressed="false">软萌</button><button type="button" data-difficulty="medium" class="chosen" aria-pressed="true">来点挑战</button><button type="button" data-difficulty="hard" aria-pressed="false">暴走</button></fieldset>
-<button id="startBtn" class="primary">单机开战！</button><button id="onlineBtn" class="online-link">好友联机 · 创建 / 加入房间</button><p class="instructions">拖动下半场角色，把糖果打进对方球门。<br>回击蓄能，点「重击」后下一拍更猛！</p><small id="recordLine" class="record-line"></small>
+<button id="startBtn" class="primary">单机开战！</button><div class="more-modes"><button id="localBtn" class="online-link" aria-label="双人同屏">双人同屏<small>一台设备 / 两个人</small></button><button id="onlineBtn" class="online-link" aria-label="好友联机">好友联机<small>两台设备 / 房间码</small></button></div><p class="instructions">拖动自己的角色，把糖果打进对方球门。<br>回击蓄能，点「重击」后下一拍更猛！</p><small id="recordLine" class="record-line"></small>
 </div></section>
 <section class="screen pause-screen" id="pauseOverlay" hidden aria-label="游戏已暂停"><div class="dialog"><span class="dialog-mark">Ⅱ</span><h2>歇一下</h2><p>糖果替你保管好了</p><button class="primary" id="resumeBtn">继续对战</button><button class="plain" id="restartBtn">重新选角色</button></div></section>
 <section class="screen result-screen" id="resultScreen" hidden aria-label="比赛结果"><div class="dialog"><span id="resultBadge" class="result-badge">✦</span><h2 id="resultTitle">漂亮，拿下！</h2><p id="resultSubtitle"></p><div id="resultScore" class="result-score">0 : 0</div><p id="resultDetail"></p><button class="primary" id="rematchBtn">再战一局</button><button class="plain" id="chooseBtn">换个角色 / 难度</button><small id="resultRecord"></small></div></section>
 <section class="screen online-screen" id="onlineScreen" hidden aria-label="好友联机房间"><div class="dialog"><span class="intro-note">同样 45 秒，这次对手是朋友</span><h2>和朋友弹一局</h2><p id="netStatus" role="status">创建房间，再把房间码发给朋友。</p><div id="roomActions"><button id="createRoomBtn" class="primary">创建房间</button><div class="room-divider">或加入朋友的房间</div><label class="room-label" for="roomCodeInput">房间码 / 邀请链接</label><div class="join-row"><input id="roomCodeInput" placeholder="输入 6 位房间码" autocomplete="off" autocapitalize="characters" maxlength="180"><button id="joinRoomBtn">加入</button></div></div><div id="roomInfo" hidden><small>你的房间码</small><strong id="roomCodeDisplay" class="room-code"></strong><button id="copyRoomBtn" class="online-link">复制邀请链接</button><p id="roomPlayers">等待朋友加入…</p><button id="launchRoomBtn" class="primary" disabled>等朋友加入后开战</button></div><button id="leaveRoomBtn" class="plain">返回单机</button><small class="network-note">两人都要保持页面打开；联机需要网络。</small></div></section>
 <span id="connectionBadge" class="connection-badge" hidden></span>
 </section>
-<footer><div class="move-hint"><span id="statusHint">准备好，把糖果抢过来！</span><small>拖动移动 · 电脑方向键 · X 重击</small></div><button class="smash-btn" id="smashBtn" disabled aria-label="蓄能重击"><span class="energy-fill" id="energyFill"></span><span class="smash-label"><b>✦ 重击</b><small id="energyText">回击蓄能 0%</small></span></button></footer>
-<div class="game-credit">改编自 <a href="https://github.com/harishkragarwal/AirHockey" target="_blank" rel="noopener">AirHockey</a> · <a href="LICENSE-AirHockey.txt">MIT</a> · 单机离线 / 好友联机</div>
+<footer><div class="move-hint"><span id="statusHint">准备好，把糖果抢过来！</span><small id="controlHint">拖动移动 · 电脑方向键 · X 重击</small></div><button class="smash-btn" id="smashBtn" disabled aria-label="蓄能重击"><span class="energy-fill" id="energyFill"></span><span class="smash-label"><b id="smashTitle">✦ 重击</b><small id="energyText">回击蓄能 0%</small></span></button></footer>
+<div class="game-credit">改编自 <a href="https://github.com/harishkragarwal/AirHockey" target="_blank" rel="noopener">AirHockey</a> · <a href="LICENSE-AirHockey.txt">MIT</a> · 单机 / 同屏 / 好友联机</div>
 </main><select id="aiDifficulty" hidden aria-hidden="true"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
-<script src="engine.js"></script><script src="game.js"></script><script src="vendor/peerjs.min.js"></script><script src="network.js"></script></body></html>
+<script src="engine.js"></script><script src="game.js"></script><script src="vendor/peerjs.min.js"></script><script src="network.js"></script><script src="local.js"></script></body></html>

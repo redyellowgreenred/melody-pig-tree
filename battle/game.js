@@ -36,9 +36,10 @@ function syncEnergy() {
   $('smashBtn').classList.toggle('ready',energy>=100&&!smashArmed);
   $('smashBtn').classList.toggle('armed',smashArmed);
   $('energyText').textContent = smashArmed?'下一拍，重击！':energy>=100?'点我！下一拍更猛':'回击蓄能 '+energy+'%';
+  if(typeof syncLocalEnergy==='function')syncLocalEnergy();
 }
 function onRallyHit(isP1) {
-  if (!isP1) {if(typeof onRemoteRallyHit==='function')onRemoteRallyHit();return;}
+  if (!isP1) {if(typeof onLocalRallyHit==='function'&&onLocalRallyHit())return;if(typeof onRemoteRallyHit==='function')onRemoteRallyHit();return;}
   if (hitLock>0) return;
   hitLock = 12; matchHits++;
   if (smashArmed) {
@@ -65,6 +66,7 @@ function startCountdown(){phase='countdown';paused=true;countFrames=105;$('count
 function resetPuck(scoredOnTop){puck.x=W/2;puck.y=H/2;puck.vx=(Math.random()-.5)*4;puck.vy=scoredOnTop?6:-6;trail.length=0;stuckRefX=puck.x;stuckRefY=puck.y;}
 function resetPositions(){paddle1.x=W/2;paddle1.y=H-140;paddle1.vx=0;paddle1.vy=0;paddle1.touch=null;paddle2.x=W/2;paddle2.y=140;paddle2.vx=0;paddle2.vy=0;paddle2.touch=null;stuckFrames=0;resetPuck(serveDirection>0);}
 function startNewGame(){
+  if(typeof localRoundReset==='function')localRoundReset();
   ensureAudio();syncCharacters();stopTimer();gameOver=false;score1=score2=0;streak1=streak2=lastScorer=0;
   $('score1').textContent=$('score2').textContent='0';$('streak1').style.display=$('streak2').style.display='none';
   energy=0;smashArmed=false;matchHits=smashCount=hitLock=roundFrames=0;previousSecond=-1;serveDirection=1;goalCooldown=0;
@@ -76,7 +78,7 @@ function startNewGame(){
   resetPositions();updateTimerDisplay();startCountdown();canvas.focus({preventScroll:true});
 }
 function showGoalFlash(who){
-  var el=$('goalFlash');el.textContent=who===1?'漂亮！＋1':'被偷家啦！';el.style.color=who===1?P1_COLOR:'#4e9d8c';
+  var el=$('goalFlash');el.textContent=typeof localVersus!=='undefined'&&localVersus?(who===1?p1Name:p2Name)+'得分！':who===1?'漂亮！＋1':'被偷家啦！';el.style.color=who===1?P1_COLOR:'#4e9d8c';
   el.classList.remove('show');void el.offsetWidth;el.classList.add('show');celebration=45;
   serveDirection=who===1?1:-1;
 }
@@ -89,32 +91,33 @@ function togglePause(){
   else return;
   var isPaused=phase==='paused'||phase==='paused-countdown';
   $('pauseOverlay').hidden=!isPaused;$('pauseBtn').textContent=isPaused?'▶':'Ⅱ';$('pauseBtn').setAttribute('aria-label',isPaused?'继续游戏':'暂停游戏');
-  if(isPaused){keys={};paddle1.touch=null;pointerMap={};}
+  if(isPaused){keys={};paddle1.touch=paddle2.touch=null;pointerMap={};}
   syncEnergy();
 }
-function returnToMenu(){paused=true;phase='ready';gameOver=false;$('resultScreen').hidden=true;$('pauseOverlay').hidden=true;$('countdown').hidden=true;$('startScreen').hidden=false;$('pauseBtn').textContent='Ⅱ';keys={};paddle1.touch=null;pointerMap={};syncEnergy();renderRecord();}
+function returnToMenu(){paused=true;phase='ready';gameOver=false;$('resultScreen').hidden=true;$('pauseOverlay').hidden=true;$('countdown').hidden=true;$('startScreen').hidden=false;$('pauseBtn').textContent='Ⅱ';keys={};paddle1.touch=paddle2.touch=null;pointerMap={};if(typeof leaveLocalMode==='function')leaveLocalMode();syncEnergy();renderRecord();}
 function endGame(winner){
-  if(gameOver)return;gameOver=true;paused=true;phase='finished';paddle1.touch=null;keys={};pointerMap={};
+  if(gameOver)return;gameOver=true;paused=true;phase='finished';paddle1.touch=paddle2.touch=null;keys={};pointerMap={};
   $('resultTitle').textContent=winner===1?'漂亮，拿下！':winner===2?'小失误，再来！':'势均力敌！';
   $('resultSubtitle').textContent=winner===1?p1Name+'是这局的糖果王！':winner===2?p2Name+'这次略胜一筹':'糖果也分不出高下啦';
   $('resultScore').textContent=score1+' : '+score2;$('resultBadge').textContent=winner===1?'♛':winner===2?'♡':'✦';
   $('resultDetail').textContent='回击 '+matchHits+' 次 · 重击 '+smashCount+' 次 · '+(difficulty==='hard'?'暴走':difficulty==='easy'?'软萌':'挑战')+'对手';
-  var records=readRecords();records.games++;if(winner===1){records.wins++;records.streak++;records.best=Math.max(records.best,records.streak);}else records.streak=0;
-  safeSet('melodyPigBattle.v1',JSON.stringify(records));$('resultRecord').textContent='累计赢 '+records.wins+' 局 · 最佳连胜 '+records.best;
+  if(typeof localVersus!=='undefined'&&localVersus)localRoundFinished(winner);
+  else {var records=readRecords();records.games++;if(winner===1){records.wins++;records.streak++;records.best=Math.max(records.best,records.streak);}else records.streak=0;
+  safeSet('melodyPigBattle.v1',JSON.stringify(records));$('resultRecord').textContent='累计赢 '+records.wins+' 局 · 最佳连胜 '+records.best;}
   $('resultScreen').hidden=false;$('timerDisplay').classList.remove('urgent');syncEnergy();
   if(typeof networkRoundEnded==='function')networkRoundEnded(winner);
   if(winner===1)sfxWin();else sfxGoal();
   $('rematchBtn').focus({preventScroll:true});
 }
 function renderRecord(){var r=readRecords();$('recordLine').textContent=r.games?'赢了 '+r.wins+' / '+r.games+' 局 · 最佳连胜 '+r.best:'不用登录，输赢都只记在你的手机里';}
-function primaryGameAction(){if(typeof networkPrimaryAction==='function'&&networkPrimaryAction())return;startNewGame();}
+function primaryGameAction(){if(typeof localVersus!=='undefined'&&localVersus){startLocalRound();return;}if(typeof networkPrimaryAction==='function'&&networkPrimaryAction())return;startNewGame();}
 function menuGameAction(){if(typeof leaveNetwork==='function')leaveNetwork();returnToMenu();}
 $('startBtn').addEventListener('click',primaryGameAction);$('rematchBtn').addEventListener('click',primaryGameAction);$('pauseBtn').addEventListener('click',togglePause);$('resumeBtn').addEventListener('click',togglePause);$('restartBtn').addEventListener('click',menuGameAction);$('chooseBtn').addEventListener('click',menuGameAction);
 muted=safeGet('melodyPigBattle.muted')==='1';
 function updateMuteUI(){$('muteBtn').textContent=muted?'♩':'♪';$('muteBtn').setAttribute('aria-label',muted?'打开声音':'关闭声音');$('muteBtn').setAttribute('aria-pressed',String(muted));}
 $('muteBtn').addEventListener('click',function(){muted=!muted;safeSet('melodyPigBattle.muted',muted?'1':'0');updateMuteUI();if(!muted){ensureAudio();sfxHit();}});
 document.addEventListener('visibilitychange',function(){if(document.hidden&&(phase==='playing'||phase==='countdown')){if(typeof networkVisibility==='function'&&networkVisibility()){}else togglePause();}lastFrameTime=0;accumulator=0;});
-window.addEventListener('blur',function(){keys={};paddle1.touch=null;pointerMap={};});
+window.addEventListener('blur',function(){keys={};paddle1.touch=paddle2.touch=null;pointerMap={};});
 
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function drawHeart(x,y,size,color){ctx.save();ctx.translate(x,y);ctx.scale(size/20,size/20);ctx.beginPath();ctx.moveTo(0,6);ctx.bezierCurveTo(-22,-7,-7,-18,0,-8);ctx.bezierCurveTo(7,-18,22,-7,0,6);ctx.fillStyle=color;ctx.fill();ctx.restore();}
@@ -127,16 +130,18 @@ function drawRink(){
   ctx.strokeStyle='#dabccc80';ctx.lineWidth=3;ctx.beginPath();ctx.arc(W/2,H/2,90,0,Math.PI*2);ctx.stroke();drawHeart(W/2,H/2+6,24,'#dfbacb');
   [0,H].forEach(function(y,i){ctx.strokeStyle=i?'#eab3cc':'#92caba';ctx.lineWidth=3;ctx.beginPath();ctx.arc(W/2,y,126,i?Math.PI:0,i?Math.PI*2:Math.PI);ctx.stroke();ctx.fillStyle=i?'#ed78a9':'#79bfac';roundRect((W-GOAL_WIDTH)/2,y===0?-12:H-13,GOAL_WIDTH,25,10);ctx.fill();});
   ctx.strokeStyle='#e6b6cd';ctx.lineWidth=9;roundRect(5,5,W-10,H-10,33);ctx.stroke();
-  ctx.font='800 18px "Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.fillStyle='#93b8aa80';ctx.fillText('电脑半场',W/2,H*.22);ctx.fillStyle='#da9fbb80';ctx.fillText('你的半场',W/2,H*.78);
-  if(phase==='playing'&&roundFrames<240){ctx.fillStyle='#b4829b';ctx.font='700 18px "Microsoft YaHei",sans-serif';ctx.fillText('在这里拖动角色',W/2,H*.67);}
+  var isLocal=typeof localVersus!=='undefined'&&localVersus;
+  ctx.font='800 18px "Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.fillStyle='#93b8aa80';ctx.fillText(isLocal?'2P 的半场':'对手半场',W/2,H*.22);ctx.fillStyle='#da9fbb80';ctx.fillText(isLocal?'1P 的半场':'你的半场',W/2,H*.78);
+  if(phase==='playing'&&roundFrames<240){ctx.fillStyle='#b4829b';ctx.font='700 18px "Microsoft YaHei",sans-serif';ctx.fillText(isLocal?'两人分别拖动自己的半场':'在这里拖动角色',W/2,H*.67);}
 }
 function drawPaddle(p,isPlayer){
   var color=isPlayer?P1_COLOR:P2_COLOR,img=playerImages[isPlayer?selection:matchOpponent];
   ctx.save();ctx.fillStyle=isPlayer?'#f3a2c55c':'#93d3b966';ctx.beginPath();ctx.ellipse(p.x,p.y+8,p.r*1.05,p.r*.6,0,0,Math.PI*2);ctx.fill();
-  ctx.lineWidth=isPlayer&&smashArmed?6:3;ctx.strokeStyle=isPlayer&&smashArmed?'#e9ae2c':color;ctx.fillStyle='#ffffff90';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.stroke();
-  if(isPlayer&&smashArmed){ctx.shadowColor='#eea53f';ctx.shadowBlur=20;ctx.strokeStyle='#ffdf74';ctx.beginPath();ctx.arc(p.x,p.y,p.r+7,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
+  var charged=isPlayer?smashArmed:(typeof localVersus!=='undefined'&&localVersus&&localP2Armed);
+  ctx.lineWidth=charged?6:3;ctx.strokeStyle=charged?'#e9ae2c':color;ctx.fillStyle='#ffffff90';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(charged){ctx.shadowColor='#eea53f';ctx.shadowBlur=20;ctx.strokeStyle='#ffdf74';ctx.beginPath();ctx.arc(p.x,p.y,p.r+7,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
   var ratio=img.naturalWidth/Math.max(1,img.naturalHeight),h=p.r*(ratio>.9?1.7:2.5),w=h*ratio;
-  if(img.complete&&img.naturalWidth)ctx.drawImage(img,p.x-w/2,p.y-h*.68,w,h);
+  if(img.complete&&img.naturalWidth){if(!isPlayer&&typeof localVersus!=='undefined'&&localVersus){ctx.translate(p.x,p.y);ctx.rotate(Math.PI);ctx.drawImage(img,-w/2,-h*.68,w,h);}else ctx.drawImage(img,p.x-w/2,p.y-h*.68,w,h);}
   ctx.restore();
 }
 function draw(){ctx.clearRect(0,0,W,H);drawRink();drawPowerups();drawPuck();drawPaddle(paddle2,false);drawPaddle(paddle1,true);drawParticles();}
@@ -150,6 +155,7 @@ function step(){
   }
   if(phase!=='playing'||paused||gameOver)return;
   roundFrames++;if(hitLock>0)hitLock--;if(celebration>0)celebration--;
+  if(typeof localModeStep==='function')localModeStep();
   upstreamUpdate();updateTimerDisplay();
   if(!gameOver&&roundFrames>=45*60)endGame(score1>score2?1:score2>score1?2:0);
   canvas.dataset.phase=phase;canvas.dataset.hits=String(matchHits);canvas.dataset.energy=String(energy);

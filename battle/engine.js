@@ -614,7 +614,7 @@ canvas.addEventListener('pointerdown', function(e) {
   ensureAudio();
   var pos = canvasPos(e);
   var target = pos.y > H / 2 ? paddle1 : (aiMode ? null : paddle2);
-  if (!target) return;
+  if (!target || Object.values(pointerMap).indexOf(target) >= 0) return;
   pointerMap[e.pointerId] = target;
   target.touch = pos;
   if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
@@ -632,4 +632,5 @@ function endPointer(e) {
 }
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('lostpointercapture', endPointer);
 
