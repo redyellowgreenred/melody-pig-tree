@@ -35,8 +35,20 @@ function attachConnection(conn,generation){
 function startHeartbeat(generation){
   netPulse=setInterval(function(){if(generation!==netGeneration)return;if(netConn&&netConn.open){netSend({kind:'ping'});if(Date.now()-netLastSeen>12000){networkFailure('对手暂时掉线了，请重新连接房间。');return;}if(netRole==='host'&&guestReady)sendSnapshot();}},100);
 }
+var peerLibraryLoading=false;
+function requirePeerLibrary(action){
+  if(typeof Peer==='function')return true;
+  if(peerLibraryLoading)return false;
+  peerLibraryLoading=true;var generation=netGeneration;
+  $('createRoomBtn').disabled=$('joinRoomBtn').disabled=true;netText('正在加载联机组件…');
+  var script=document.createElement('script');script.src='vendor/peerjs.min.js';script.async=true;
+  script.onload=function(){peerLibraryLoading=false;$('createRoomBtn').disabled=$('joinRoomBtn').disabled=false;if(generation===netGeneration&&phase==='lobby'&&!$('onlineScreen').hidden)action();};
+  script.onerror=function(){peerLibraryLoading=false;$('createRoomBtn').disabled=$('joinRoomBtn').disabled=false;netText('联机组件下载失败，请检查网络后重试。');script.remove();};
+  document.head.appendChild(script);return false;
+}
+
 function createRoom(){
-  if(typeof Peer!=='function'){networkFailure('联机组件尚未加载好，请刷新页面后重试。');return;}
+  if(!requirePeerLibrary(createRoom))return;
   clearNetwork();netRole='host';netRoom=newRoomCode();phase='lobby';paused=true;var generation=netGeneration;
   $('roomActions').hidden=true;$('roomInfo').hidden=false;$('roomCodeDisplay').textContent='连接中';$('roomPlayers').textContent='正在创建房间…';$('launchRoomBtn').disabled=true;
   netText('正在连接，请稍等…');
@@ -52,7 +64,7 @@ function createRoom(){
 }
 function joinRoom(){
   var code=validCode($('roomCodeInput').value);if(!code){netText('请输入正确的 6 位房间码，也可以粘贴朋友的邀请链接。');return;}
-  if(typeof Peer!=='function'){networkFailure('联机组件尚未加载好，请刷新页面后重试。');return;}
+  if(!requirePeerLibrary(joinRoom))return;
   clearNetwork();netRole='guest';netRoom=code;phase='lobby';paused=true;var generation=netGeneration;
   netText('正在加入房间 '+code+'…');$('roomActions').hidden=true;$('roomInfo').hidden=false;$('roomCodeDisplay').textContent=code;$('roomPlayers').textContent='正在寻找朋友…';$('launchRoomBtn').disabled=true;$('launchRoomBtn').textContent='等待房主开战';
   netPeer=new Peer(peerOptions());

@@ -311,6 +311,12 @@ function moveAI(p, yMin, yMax) {
   }
 
   targetX += Math.sin((typeof roundFrames === "number" ? roundFrames : 0) * .035) * (diff.error || 25);
+  // Back away from cornered candy instead of pinning it against the rails.
+  var cornerMargin = p.r + PUCK_R + 30;
+  if ((p.cornerRetreat || 0) > 0 || (puck.y < cornerMargin && (puck.x < cornerMargin || puck.x > W-cornerMargin))) {
+    if(p.cornerRetreat > 0)p.cornerRetreat--;
+    targetX=W/2;targetY=Math.min(yMax,yMin+130);
+  }
   var dx = targetX - p.x;
   var dy = targetY - p.y;
   p.vx += dx * diff.reaction;
@@ -508,27 +514,23 @@ function update() {
   resolvePaddlePuckCollision(paddle1, paddle1.r, true);
   resolvePaddlePuckCollision(paddle2, paddle2.r, false);
 
-  // Corner/stall fix: if the puck makes no net progress (e.g. trapped or oscillating
-  // in a corner), eject it toward center regardless of its instantaneous speed.
-  var movedDx = puck.x - stuckRefX;
-  var movedDy = puck.y - stuckRefY;
-  var nearWall = puck.x - PUCK_R < PADDLE_R || puck.x + PUCK_R > W - PADDLE_R ||
-                 puck.y - PUCK_R < PADDLE_R || puck.y + PUCK_R > H - PADDLE_R;
-  if ((movedDx * movedDx + movedDy * movedDy) < 60 * 60) {
-    stuckFrames++;
-    if (stuckFrames > 60) {
-      var ndx = W / 2 - puck.x;
-      var ndy = H / 2 - puck.y;
-      var nd = Math.sqrt(ndx * ndx + ndy * ndy) || 1;
-      puck.vx = (ndx / nd) * 6;
-      puck.vy = (ndy / nd) * 6;
-      if (nd < 80) { puck.vx = (Math.random() > .5 ? 1 : -1) * 9; puck.vy = lastToucher === 1 ? -6 : 6; }
-      stuckFrames = 0;
-      stuckRefX = puck.x; stuckRefY = puck.y;
-    }
-  } else {
-    stuckFrames = 0;
-    stuckRefX = puck.x; stuckRefY = puck.y;
+  // Resolve prolonged pinches geometrically, not only by reversing velocity.
+  var movedDx=puck.x-stuckRefX,movedDy=puck.y-stuckRefY;
+  var margin=PADDLE_R+PUCK_R+8;
+  var wallPinned=puck.x<margin||puck.x>W-margin||puck.y<margin||puck.y>H-margin;
+  if(movedDx*movedDx+movedDy*movedDy<48*48){stuckFrames++;}
+  else {stuckFrames=0;stuckRefX=puck.x;stuckRefY=puck.y;}
+  var insideGoal=puck.x>goalLeft&&puck.x<goalRight&&(puck.y-PUCK_R<=GOAL_DEPTH||puck.y+PUCK_R>=H-GOAL_DEPTH);
+  if(!insideGoal&&stuckFrames>(wallPinned?36:72)){
+    var safe=2*Math.max(paddle1.r,paddle2.r)+PUCK_R+18;
+    if(puck.x<margin)puck.x=safe;else if(puck.x>W-margin)puck.x=W-safe;
+    if(puck.y<margin)puck.y=safe;else if(puck.y>H-margin)puck.y=H-safe;
+    if(!wallPinned){puck.y=clamp(puck.y+(lastToucher===1?-90:90),safe,H-safe);}
+    var ex=W/2-puck.x,ey=H/2-puck.y,ed=Math.hypot(ex,ey)||1;
+    puck.vx=ex/ed*9;puck.vy=ey/ed*9;
+    if(ed<30){puck.vx=6;puck.vy=lastToucher===1?-7:7;}
+    paddle2.cornerRetreat=45;stuckFrames=0;stuckRefX=puck.x;stuckRefY=puck.y;trail.length=0;
+    spawnParticles(puck.x,puck.y,'#fbbf24',8);
   }
 
   var puckSpeed = Math.hypot(puck.vx, puck.vy);
@@ -553,7 +555,7 @@ function drawPowerups() {
     ctx.save();
     ctx.globalAlpha = fade;
     ctx.shadowColor = pu.color;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur=0;if(typeof drawSoftGlow==='function')drawSoftGlow(pu.x,pu.y,POWERUP_R,pu.color);
     ctx.beginPath();
     ctx.arc(pu.x, pu.y, POWERUP_R * scale, 0, Math.PI * 2);
     ctx.fillStyle = pu.color;
@@ -586,7 +588,7 @@ function drawPuck() {
   }
   ctx.save();
   ctx.shadowColor = PUCK_GLOW;
-  ctx.shadowBlur = 15;
+  ctx.shadowBlur=0;if(typeof drawSoftGlow==='function')drawSoftGlow(puck.x,puck.y,PUCK_R,PUCK_GLOW);
   ctx.beginPath();
   ctx.arc(puck.x, puck.y, PUCK_R, 0, Math.PI * 2);
   ctx.fillStyle = PUCK_COLOR;

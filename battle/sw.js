@@ -1,5 +1,5 @@
-const CACHE='melody-pig-battle-v2-local';
-const FILES=['./','index.html','game.css','engine.js','game.js','network.js','local.js','vendor/peerjs.min.js','manifest.webmanifest','../characters/melody.png','../characters/pig.png'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('melody-pig-battle-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;event.respondWith(fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;}).catch(()=>caches.match(event.request)));});
+const CACHE='melody-pig-battle-v3-fast';
+const FILES=["./","index.html","game.css?v=perf1","engine.js?v=perf1","game.js?v=perf1","network.js?v=perf1","local.js?v=perf1","manifest.webmanifest","../characters/melody.webp","../characters/pig.webp"];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('melody-pig-battle-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;const remember=r=>{if(r.ok){const copy=r.clone();event.waitUntil(caches.open(CACHE).then(c=>c.put(event.request,copy)));}return r;};if(event.request.mode==='navigate'){event.respondWith(fetch(event.request).then(remember).catch(()=>caches.match(event.request).then(r=>r||caches.match('./'))));return;}event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(remember)));});

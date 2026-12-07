@@ -5,9 +5,11 @@ var selection = 'melody', phase = 'ready', energy = 0, smashArmed = false;
 var matchHits = 0, smashCount = 0, hitLock = 0, roundFrames = 0, countFrames = 0;
 var celebration = 0, noticeFrames = 0, accumulator = 0, lastFrameTime = 0;
 var difficulty = 'medium', previousSecond = -1, serveDirection = 1;
+var renderDirty=true,lastDrawAt=0,lastDrawPhase='',rinkCache=null,rinkCacheKey='',glowCache={};
 var playerImages = {melody: new Image(), pig: new Image()};
-playerImages.melody.src = '../characters/melody.png';
-playerImages.pig.src = '../characters/pig.png';
+playerImages.melody.src = '../characters/melody.webp';
+playerImages.pig.src = '../characters/pig.webp';
+Object.values(playerImages).forEach(function(image){image.decoding='async';image.onload=function(){renderDirty=true;};});
 var matchOpponent = 'pig';
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 AI_PRESETS = {
@@ -21,6 +23,7 @@ function safeSet(key,value) {try {localStorage.setItem(key,value);}catch(e){}}
 function readRecords() {try {var r=JSON.parse(safeGet('melodyPigBattle.v1')||'{}');return {games:Math.max(0,Number(r.games)||0),wins:Math.max(0,Number(r.wins)||0),streak:Math.max(0,Number(r.streak)||0),best:Math.max(0,Number(r.best)||0)};}catch(e){return {games:0,wins:0,streak:0,best:0};}}
 function characterName(character) {return character === 'melody' ? '美乐蒂' : '小猪';}
 function syncCharacters() {
+  renderDirty=true;
   matchOpponent = selection === 'melody' ? 'pig' : 'melody';
   p1Name = characterName(selection); p2Name = characterName(matchOpponent);
   $('avatar1').src = playerImages[selection].src; $('avatar2').src = playerImages[matchOpponent].src;
@@ -64,7 +67,7 @@ function stopTimer() {if(timerInterval){clearInterval(timerInterval);timerInterv
 function updateTimerDisplay(){var second=Math.ceil(Math.max(0,45-roundFrames/60));timerSeconds=second;if(second!==previousSecond){$('timerDisplay').textContent=String(second).padStart(2,'0');$('timerDisplay').classList.toggle('urgent',second<=10&&phase==='playing');previousSecond=second;}canvas.dataset.seconds=String(second);}
 function startCountdown(){phase='countdown';paused=true;countFrames=105;$('countdown').hidden=false;$('countdown').textContent='准备';syncEnergy();}
 function resetPuck(scoredOnTop){puck.x=W/2;puck.y=H/2;puck.vx=(Math.random()-.5)*4;puck.vy=scoredOnTop?6:-6;trail.length=0;stuckRefX=puck.x;stuckRefY=puck.y;}
-function resetPositions(){paddle1.x=W/2;paddle1.y=H-140;paddle1.vx=0;paddle1.vy=0;paddle1.touch=null;paddle2.x=W/2;paddle2.y=140;paddle2.vx=0;paddle2.vy=0;paddle2.touch=null;stuckFrames=0;resetPuck(serveDirection>0);}
+function resetPositions(){paddle1.x=W/2;paddle1.y=H-140;paddle1.vx=0;paddle1.vy=0;paddle1.touch=null;paddle2.x=W/2;paddle2.y=140;paddle2.vx=0;paddle2.vy=0;paddle2.touch=null;stuckFrames=0;paddle2.cornerRetreat=0;resetPuck(serveDirection>0);}
 function startNewGame(){
   if(typeof localRoundReset==='function')localRoundReset();
   ensureAudio();syncCharacters();stopTimer();gameOver=false;score1=score2=0;streak1=streak2=lastScorer=0;
@@ -94,7 +97,7 @@ function togglePause(){
   if(isPaused){keys={};paddle1.touch=paddle2.touch=null;pointerMap={};}
   syncEnergy();
 }
-function returnToMenu(){paused=true;phase='ready';gameOver=false;$('resultScreen').hidden=true;$('pauseOverlay').hidden=true;$('countdown').hidden=true;$('startScreen').hidden=false;$('pauseBtn').textContent='Ⅱ';keys={};paddle1.touch=paddle2.touch=null;pointerMap={};if(typeof leaveLocalMode==='function')leaveLocalMode();syncEnergy();renderRecord();}
+function returnToMenu(){paused=true;phase='ready';gameOver=false;$('resultScreen').hidden=true;$('pauseOverlay').hidden=true;$('countdown').hidden=true;$('startScreen').hidden=false;$('pauseBtn').textContent='Ⅱ';$('pauseBtn').setAttribute('aria-label','暂停游戏');keys={};paddle1.touch=paddle2.touch=null;pointerMap={};if(typeof leaveLocalMode==='function')leaveLocalMode();syncEnergy();renderRecord();}
 function endGame(winner){
   if(gameOver)return;gameOver=true;paused=true;phase='finished';paddle1.touch=paddle2.touch=null;keys={};pointerMap={};
   $('resultTitle').textContent=winner===1?'漂亮，拿下！':winner===2?'小失误，再来！':'势均力敌！';
@@ -121,7 +124,7 @@ window.addEventListener('blur',function(){keys={};paddle1.touch=paddle2.touch=nu
 
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
 function drawHeart(x,y,size,color){ctx.save();ctx.translate(x,y);ctx.scale(size/20,size/20);ctx.beginPath();ctx.moveTo(0,6);ctx.bezierCurveTo(-22,-7,-7,-18,0,-8);ctx.bezierCurveTo(7,-18,22,-7,0,6);ctx.fillStyle=color;ctx.fill();ctx.restore();}
-function drawRink(){
+function paintRink(){
   var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#daf0e9');bg.addColorStop(.49,'#f8fbf6');bg.addColorStop(.51,'#fff9fc');bg.addColorStop(1,'#fbddeb');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
   ctx.lineWidth=2;ctx.strokeStyle='#ffffffb0';
   for(var x=40;x<W;x+=56){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
@@ -132,19 +135,37 @@ function drawRink(){
   ctx.strokeStyle='#e6b6cd';ctx.lineWidth=9;roundRect(5,5,W-10,H-10,33);ctx.stroke();
   var isLocal=typeof localVersus!=='undefined'&&localVersus;
   ctx.font='800 18px "Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.fillStyle='#93b8aa80';ctx.fillText(isLocal?'2P 的半场':'对手半场',W/2,H*.22);ctx.fillStyle='#da9fbb80';ctx.fillText(isLocal?'1P 的半场':'你的半场',W/2,H*.78);
+
+}
+
+function drawRink(){
+  var key=canvas.width+'x'+canvas.height+(typeof localVersus!=='undefined'&&localVersus?'local':'solo');
+  if(!rinkCache||key!==rinkCacheKey){
+    rinkCache=document.createElement('canvas');rinkCache.width=canvas.width;rinkCache.height=canvas.height;
+    var previous=ctx;ctx=rinkCache.getContext('2d');ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+    try{paintRink();}finally{ctx=previous;}rinkCacheKey=key;
+  }
+  ctx.drawImage(rinkCache,0,0,W,H);
+  var isLocal=typeof localVersus!=='undefined'&&localVersus;
   if(phase==='playing'&&roundFrames<240){ctx.fillStyle='#b4829b';ctx.font='700 18px "Microsoft YaHei",sans-serif';ctx.fillText(isLocal?'两人分别拖动自己的半场':'在这里拖动角色',W/2,H*.67);}
 }
+function drawSoftGlow(x,y,r,color){
+  var sprite=glowCache[color];
+  if(!sprite){sprite=document.createElement('canvas');sprite.width=sprite.height=96;var c=sprite.getContext('2d'),g=c.createRadialGradient(48,48,0,48,48,48);g.addColorStop(0,color+'88');g.addColorStop(.45,color+'35');g.addColorStop(1,color+'00');c.fillStyle=g;c.fillRect(0,0,96,96);glowCache[color]=sprite;}
+  var size=r*4;ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
+}
+
 function drawPaddle(p,isPlayer){
   var color=isPlayer?P1_COLOR:P2_COLOR,img=playerImages[isPlayer?selection:matchOpponent];
   ctx.save();ctx.fillStyle=isPlayer?'#f3a2c55c':'#93d3b966';ctx.beginPath();ctx.ellipse(p.x,p.y+8,p.r*1.05,p.r*.6,0,0,Math.PI*2);ctx.fill();
   var charged=isPlayer?smashArmed:(typeof localVersus!=='undefined'&&localVersus&&localP2Armed);
   ctx.lineWidth=charged?6:3;ctx.strokeStyle=charged?'#e9ae2c':color;ctx.fillStyle='#ffffff90';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.stroke();
-  if(charged){ctx.shadowColor='#eea53f';ctx.shadowBlur=20;ctx.strokeStyle='#ffdf74';ctx.beginPath();ctx.arc(p.x,p.y,p.r+7,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
+  if(charged){drawSoftGlow(p.x,p.y,p.r,'#eea53f');ctx.shadowBlur=0;ctx.strokeStyle='#ffdf74';ctx.beginPath();ctx.arc(p.x,p.y,p.r+7,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;}
   var ratio=img.naturalWidth/Math.max(1,img.naturalHeight),h=p.r*(ratio>.9?1.7:2.5),w=h*ratio;
   if(img.complete&&img.naturalWidth){if(!isPlayer&&typeof localVersus!=='undefined'&&localVersus){ctx.translate(p.x,p.y);ctx.rotate(Math.PI);ctx.drawImage(img,-w/2,-h*.68,w,h);}else ctx.drawImage(img,p.x-w/2,p.y-h*.68,w,h);}
   ctx.restore();
 }
-function draw(){ctx.clearRect(0,0,W,H);drawRink();drawPowerups();drawPuck();drawPaddle(paddle2,false);drawPaddle(paddle1,true);drawParticles();}
+function draw(){drawRink();drawPowerups();drawPuck();drawPaddle(paddle2,false);drawPaddle(paddle1,true);drawParticles();}
 var upstreamUpdate=update;
 function step(){
   if(typeof networkStep==='function'&&networkStep())return;
@@ -161,13 +182,16 @@ function step(){
   canvas.dataset.phase=phase;canvas.dataset.hits=String(matchHits);canvas.dataset.energy=String(energy);
 }
 function gameLoop(timestamp){
+  if(document.hidden){lastFrameTime=0;accumulator=0;requestAnimationFrame(gameLoop);return;}
   if(!lastFrameTime)lastFrameTime=timestamp;
   accumulator+=Math.min(.1,Math.max(0,(timestamp-lastFrameTime)/1000));lastFrameTime=timestamp;
   while(accumulator>=1/60){step();accumulator-=1/60;}
-  draw();requestAnimationFrame(gameLoop);
+  if(lastDrawPhase!==phase){renderDirty=true;lastDrawPhase=phase;}
+  if(renderDirty||(phase==='playing'&&timestamp-lastDrawAt>=1000/60-.2)){draw();renderDirty=false;lastDrawAt=timestamp;}
+  requestAnimationFrame(gameLoop);
 }
 // Improve canvas rendering on phones without changing logical physics coordinates.
-function resizeCanvas(){var app=document.querySelector('.app'),style=getComputedStyle(app),rows=style.gridTemplateRows.split(' '),availableHeight=parseFloat(rows[2]),availableWidth=app.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);if(availableHeight>0){var width=Math.min(availableWidth,(availableHeight-8)*W/H+8);$('gameContainer').style.width=width+'px';$('gameContainer').style.height=((width-8)*H/W+8)+'px';}var bounds=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(bounds.width*dpr);canvas.height=Math.round(bounds.height*dpr);ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);}
+function resizeCanvas(){var app=document.querySelector('.app'),style=getComputedStyle(app),rows=style.gridTemplateRows.split(' '),availableHeight=parseFloat(rows[2]),availableWidth=app.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);if(availableHeight>0){var width=Math.min(availableWidth,(availableHeight-8)*W/H+8);$('gameContainer').style.width=width+'px';$('gameContainer').style.height=((width-8)*H/W+8)+'px';}var bounds=canvas.getBoundingClientRect(),mobile=window.matchMedia('(max-width:900px), (pointer:coarse)').matches,dpr=Math.min(window.devicePixelRatio||1,mobile?1.5:2,Math.sqrt(900000/Math.max(1,bounds.width*bounds.height)));renderDirty=true;canvas.width=Math.round(bounds.width*dpr);canvas.height=Math.round(bounds.height*dpr);ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);}
 window.addEventListener('resize',resizeCanvas);
 syncCharacters();updateMuteUI();renderRecord();resetPositions();syncEnergy();resizeCanvas();requestAnimationFrame(gameLoop);
 if('serviceWorker' in navigator && location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});

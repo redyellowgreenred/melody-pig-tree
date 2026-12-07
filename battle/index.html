@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff3f9"><meta name="description" content="美乐蒂大战小猪：45秒单机糖果弹弹战，拖动角色攻破对方球门。"><title>美乐蒂大战小猪 · 糖果弹弹战</title><link rel="stylesheet" href="game.css"><link rel="manifest" href="manifest.webmanifest"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff3f9"><meta name="description" content="美乐蒂大战小猪：45秒单机糖果弹弹战，拖动角色攻破对方球门。"><title>美乐蒂大战小猪 · 糖果弹弹战</title><link rel="stylesheet" href="game.css?v=perf1"><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <main class="app">
 <header><a class="back" href="../">‹ 星光树</a><span class="brand">糖果弹弹战<span class="tiny-star">✦</span></span><div class="tools"><button id="muteBtn" class="icon-btn" aria-label="关闭声音">♪</button><button id="pauseBtn" class="icon-btn" aria-label="暂停游戏">Ⅱ</button></div></header>
 <section class="scoreboard" aria-label="比赛比分">
-<div class="team me"><img id="avatar1" src="../characters/melody.png" alt=""><div><span id="nameDisplay1">美乐蒂</span><small id="selfLabel">你</small></div><strong id="score1">0</strong><span id="streak1" hidden></span></div>
+<div class="team me"><img id="avatar1" src="../characters/melody.webp" alt=""><div><span id="nameDisplay1">美乐蒂</span><small id="selfLabel">你</small></div><strong id="score1">0</strong><span id="streak1" hidden></span></div>
 <div class="clock"><strong id="timerDisplay">45</strong><small>先得 5 分也算赢</small></div>
-<div class="team opponent"><strong id="score2">0</strong><div><span id="nameDisplay2">小猪</span><small id="opponentLabel">电脑</small></div><img id="avatar2" src="../characters/pig.png" alt=""><span id="streak2" hidden></span></div>
+<div class="team opponent"><strong id="score2">0</strong><div><span id="nameDisplay2">小猪</span><small id="opponentLabel">电脑</small></div><img id="avatar2" src="../characters/pig.webp" alt=""><span id="streak2" hidden></span></div>
 </section>
 <section class="arena-wrap" id="gameContainer" aria-label="糖果对战球场">
 <canvas id="rink" width="640" height="900" tabindex="0" aria-label="在下半场拖动角色，将糖果击入上方球门；电脑用方向键移动，X重击"></canvas>
@@ -16,7 +16,7 @@
 <button id="localSmashBtn" class="smash-btn local-smash" hidden disabled aria-label="玩家2蓄能重击"><span id="energyFill2" class="energy-fill"></span><span class="smash-label"><b>2P 重击 · F</b><small id="energyText2">回击蓄能 0%</small></span></button>
 <section class="screen start-screen" id="startScreen" aria-label="开始游戏">
 <div class="intro"><span class="intro-note">单人对战 · 45 秒一局</span><h1>美乐蒂<span>大战</span>小猪</h1><p>小小球场，谁才是糖果王？</p>
-<div class="versus-art"><img class="intro-melody" src="../characters/melody.png" alt="美乐蒂"><b>VS</b><img class="intro-pig" src="../characters/pig.png" alt="小猪"><span class="art-spark">✦</span></div>
+<div class="versus-art"><img class="intro-melody" src="../characters/melody.webp" alt="美乐蒂"><b>VS</b><img class="intro-pig" src="../characters/pig.webp" alt="小猪"><span class="art-spark">✦</span></div>
 <fieldset class="character-picker"><legend>这局你是谁？</legend><button type="button" data-character="melody" class="chosen" aria-pressed="true">美乐蒂</button><button type="button" data-character="pig" aria-pressed="false">小猪</button></fieldset>
 <fieldset class="difficulty-picker"><legend>挑个对手</legend><button type="button" data-difficulty="easy" aria-pressed="false">软萌</button><button type="button" data-difficulty="medium" class="chosen" aria-pressed="true">来点挑战</button><button type="button" data-difficulty="hard" aria-pressed="false">暴走</button></fieldset>
 <button id="startBtn" class="primary">单机开战！</button><div class="more-modes"><button id="localBtn" class="online-link" aria-label="双人同屏">双人同屏<small>一台设备 / 两个人</small></button><button id="onlineBtn" class="online-link" aria-label="好友联机">好友联机<small>两台设备 / 房间码</small></button></div><p class="instructions">拖动自己的角色，把糖果打进对方球门。<br>回击蓄能，点「重击」后下一拍更猛！</p><small id="recordLine" class="record-line"></small>
@@ -29,4 +29,4 @@
 <footer><div class="move-hint"><span id="statusHint">准备好，把糖果抢过来！</span><small id="controlHint">拖动移动 · 电脑方向键 · X 重击</small></div><button class="smash-btn" id="smashBtn" disabled aria-label="蓄能重击"><span class="energy-fill" id="energyFill"></span><span class="smash-label"><b id="smashTitle">✦ 重击</b><small id="energyText">回击蓄能 0%</small></span></button></footer>
 <div class="game-credit">改编自 <a href="https://github.com/harishkragarwal/AirHockey" target="_blank" rel="noopener">AirHockey</a> · <a href="LICENSE-AirHockey.txt">MIT</a> · 单机 / 同屏 / 好友联机</div>
 </main><select id="aiDifficulty" hidden aria-hidden="true"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
-<script src="engine.js"></script><script src="game.js"></script><script src="vendor/peerjs.min.js"></script><script src="network.js"></script><script src="local.js"></script></body></html>
+<script defer src="engine.js?v=perf1"></script><script defer src="game.js?v=perf1"></script><script defer src="network.js?v=perf1"></script><script defer src="local.js?v=perf1"></script></body></html>
