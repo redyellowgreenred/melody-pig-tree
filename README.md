@@ -1,5 +1,19 @@
 # 美乐蒂和小猪的星光树
 
+[玩美乐蒂大战小猪](https://redyellowgreenred.github.io/melody-pig-tree/battle/) · [打开星光树](https://redyellowgreenred.github.io/melody-pig-tree/)
+
+## 美乐蒂大战小猪
+
+45 秒或先得 5 分的糖果冰球战。拖动自己半场的角色，把糖果击进对方球门；4 次回击蓄满一次重击。支持美乐蒂 / 小猪角色选择、三档电脑难度、随机道具、暂停和本地战绩。
+
+好友联机：选择“好友联机”，一人创建房间，另一人输入 6 位房间码或打开邀请链接加入，房主点击开始。双方都看到自己在下半场，使用房主统一计算的物理和比分。双方可暂停，断线会显示提示，结算后可邀请再来一局。联机不需要摄像头或麦克风。
+
+单机无后端依赖，HTTPS 首次访问后会缓存游戏资源，后续可离线打开。联机使用 PeerJS 1.5.5 与其公共信令服务，游戏数据通过 WebRTC 直连；部分无法建立直连的网络可能需要切换网络。没有包含专用 TURN 中继，因此不承诺所有移动网络组合都能连通。
+
+复用了 [harishkragarwal/AirHockey](https://github.com/harishkragarwal/AirHockey) 的 AI、移动、碰撞、计分、道具、粒子、音效和输入代码，固定源版本为 `354cf3c7dd8938edf88b45482156b16400bcb699`。原始快照、MIT 许可与改动说明见 `third-party/AirHockey/`。PeerJS 许可见 `battle/vendor/LICENSE-PeerJS.txt`。
+
+游戏源码在 `battle/`，无构建步骤。星光树首页也有游戏入口。
+
 小猪与美乐蒂交替排列的立体互动圣诞树。保留参考页面的星光、飘雪、灯光、角色弹动和空间形态切换。
 
 ## 使用

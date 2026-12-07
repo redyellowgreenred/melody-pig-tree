@@ -1,0 +1,6 @@
+Upstream: https://github.com/harishkragarwal/AirHockey
+Commit: 354cf3c7dd8938edf88b45482156b16400bcb699
+License: MIT (copyright 2026 Harish K R Agarwal)
+
+Retained: movement, AI pursuit and prediction, paddle/puck momentum and reflection, goals, power-ups, stall recovery, particles, synthesized audio and pointer controls.
+Changes: 45-second/first-to-five round adapter; character rendering and selection; mobile layout; energy smash; fixed 60Hz timestep; guarded overlapping centers; bounded pointer movement; corrected intercept sign; pause/visibility support; offline cache.
