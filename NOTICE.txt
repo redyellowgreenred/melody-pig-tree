@@ -1,0 +1,4 @@
+视觉和交互按用户指定参考页面改编：https://4mnr1bdzb5kza.doubao.link/app/app_17kc97h0swe
+角色图由用户提供，经透明背景处理后用于本项目。
+Three.js r128 与 canvas-confetti 1.9.3 使用 MIT 许可；分发脚本保留原许可注释。
+
